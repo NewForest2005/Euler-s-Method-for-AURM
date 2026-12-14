@@ -1,0 +1,242 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+
+\geometry{margin=2.5cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{nosep,leftmargin=*}
+\definecolor{azul}{RGB}{20,65,115}
+\definecolor{gris}{RGB}{75,85,95}
+\hypersetup{colorlinks=true,linkcolor=azul,urlcolor=azul}
+
+\pagestyle{fancy}
+\fancyhf{}
+\setlength{\headheight}{14pt}
+\lhead{Sustentación del modelo atmosférico}
+\rhead{MeNewLab}
+\cfoot{\thepage}
+
+\title{\textbf{Modelado numérico de una caída vertical\ con densidad atmosférica variable}}
+\author{Sustentación de la presentación \textit{Método de Euler -- dinámica atmosférica}}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Este escrito sustenta la presentación interactiva desarrollada para estudiar la caída vertical de un cuerpo en una atmósfera cuya densidad depende de la altura. Se formulan las ecuaciones de movimiento, se explica la integración mediante el método de Euler y se interpretan las gráficas construidas para un saltador desde aproximadamente 40 km y para una cápsula de reentrada. El modelo es educativo y permite identificar con claridad la influencia de la densidad sobre el arrastre aerodinámico.
+\end{abstract}
+
+\section{Planteamiento del problema}
+
+El problema físico consiste en determinar la posición, la velocidad y la aceleración de un objeto que se desplaza verticalmente bajo la acción de la gravedad y de la resistencia del aire. La dificultad principal es que la resistencia no permanece constante: cambia con la velocidad del objeto y con la densidad del aire.
+
+La densidad atmosférica disminuye cuando aumenta la altura. Por esta razón, un cuerpo que comienza su movimiento en la alta atmósfera experimenta poco arrastre al inicio y una resistencia mucho mayor a medida que se acerca al suelo.
+
+La presentación estudia dos situaciones. La primera representa de forma simplificada el salto de Felix Baumgartner en Red Bull Stratos. La segunda representa una cápsula que desciende desde una altura cercana al límite convencional del espacio.
+
+El objetivo no es reproducir con exactitud una misión real, sino mostrar cómo un modelo físico razonable puede convertirse en un algoritmo numérico. La presentación permite modificar parámetros y observar cómo cambia la solución.
+
+\section{Sistema de referencia y cantidades físicas}
+
+Se adopta un movimiento unidimensional y se define como positiva la dirección vertical hacia abajo. La variable $y(t)$ representa la distancia descendida desde el punto inicial, mientras que $v(t)$ es la velocidad hacia abajo.
+
+Si $h_0$ es la altura inicial, la altura instantánea sobre el nivel del suelo es
+\begin{equation}
+    h(t)=h_0-y(t).
+\end{equation}
+
+Las principales cantidades del modelo son la masa $m$, el área frontal $A$, el coeficiente de arrastre $C_d$, la densidad del aire $\rho$, la aceleración gravitacional $g$ y el paso de integración $\Delta t$.
+
+\begin{table}[ht]
+\centering
+\caption{Cantidades empleadas en la simulación.}
+\begin{tabular}{lll}
+\toprule
+Cantidad & Símbolo & Unidad \ \\
+\midrule
+Altura & $h$ & m \\
+Distancia descendida & $y$ & m \\
+Velocidad & $v$ & m/s \\
+Aceleración & $a$ & m/s$^2$ \\
+Masa & $m$ & kg \\
+Densidad del aire & $\rho$ & kg/m$^3$ \\
+Área frontal & $A$ & m$^2$ \\
+Coeficiente de arrastre & $C_d$ & adimensional \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La velocidad, la aceleración y la posición no se calculan de manera independiente. La posición depende de la velocidad, la velocidad depende de la aceleración y la aceleración depende de la velocidad y de la densidad local.
+
+\section{Densidad atmosférica}
+
+Para la presentación se utiliza una atmósfera exponencial e isotérmica. Su expresión es
+\begin{equation}
+    \rho(h)=\rho_0\exp\left(-\frac{h}{H}\right),
+\end{equation}
+ donde $\rho_0=1.225\ \mathrm{kg/m^3}$ es la densidad aproximada al nivel del mar y $H$ es la escala de altura.
+
+La escala de altura utilizada es aproximadamente $H=8434\ \mathrm{m}$. Este valor corresponde a una temperatura cercana a $288\ \mathrm{K}$ en una aproximación de atmósfera ideal.
+
+La forma exponencial significa que pequeñas variaciones de altura pueden producir grandes variaciones relativas de densidad. A $39\ \mathrm{km}$, por ejemplo, la densidad del modelo es cercana a $0.012\ \mathrm{kg/m^3}$, mientras que cerca del nivel del mar se aproxima a $1.225\ \mathrm{kg/m^3}$.
+
+La expresión anterior no es una atmósfera estándar completa. En la atmósfera real, la temperatura, la composición, la presión y la densidad cambian por capas. Sin embargo, el modelo exponencial es adecuado para explicar la relación entre altura y arrastre.
+
+\section{Fuerza de arrastre y coeficiente variable}
+
+Para velocidades suficientemente altas, el arrastre aerodinámico se aproxima mediante una ley cuadrática:
+\begin{equation}
+    F_D=\frac{1}{2}\rho(h)C_d A v\lvert v\rvert.
+\end{equation}
+
+El factor $v\lvert v\rvert$ conserva el sentido físico de la fuerza. En el sistema elegido, la gravedad es positiva hacia abajo, mientras que el arrastre se opone al movimiento.
+
+Aplicando la segunda ley de Newton y dividiendo la fuerza por la masa, se obtiene el coeficiente
+\begin{equation}
+    k(t)=\frac{\rho(h(t))C_dA}{2m},
+\end{equation}
+cuya unidad es $\mathrm{m^{-1}}$.
+
+La aceleración queda expresada como
+\begin{equation}
+    a(t)=g-k(t)v(t)\lvert v(t)\rvert.
+\end{equation}
+
+Esta ecuación explica el centro de la presentación. El coeficiente $k$ no es constante cuando la densidad cambia. Primero se calcula la altura, después la densidad, luego $k$ y finalmente la aceleración.
+
+Para una geometría fija, $C_d$, $A$ y $m$ permanecen constantes. Por tanto, $k$ es directamente proporcional a $\rho$. Durante el descenso, la altura disminuye, la densidad aumenta y el arrastre se vuelve más importante.
+
+\section{Método de Euler}
+
+Las ecuaciones diferenciales del modelo son
+\begin{equation}
+    \frac{dy}{dt}=v,
+    \qquad
+    \frac{dv}{dt}=g-k(t)v\lvert v\rvert.
+\end{equation}
+
+El método de Euler aproxima la solución usando pequeños intervalos de tiempo. Para cada instante $t_n$, se conocen $y_n$ y $v_n$.
+
+La posición se actualiza mediante
+\begin{equation}
+    y_{n+1}=y_n+v_n\Delta t.
+\end{equation}
+
+Luego se actualiza la velocidad con la aceleración calculada en el mismo instante:
+\begin{equation}
+    v_{n+1}=v_n+\left[g-k_n v_n\lvert v_n\rvert\right]\Delta t.
+\end{equation}
+
+En cada iteración, la altura se obtiene como $h_n=h_0-y_n$. Con ella se calcula $\rho_n$ y, posteriormente, $k_n$. Así se incorpora la variación atmosférica paso a paso.
+
+En la presentación se utiliza $\Delta t=0.25\ \mathrm{s}$. Un paso pequeño aumenta el número de cálculos, pero mejora normalmente la aproximación. Un paso demasiado grande puede producir errores importantes o un comportamiento numérico inestable.
+
+\section{Velocidad terminal local}
+
+La velocidad terminal aparece cuando la aceleración se aproxima a cero. Igualando la gravedad y el arrastre se obtiene
+\begin{equation}
+    g=k(h)v_{\mathrm{terminal}}^2,
+    \qquad
+    v_{\mathrm{terminal}}(h)\approx\sqrt{\frac{g}{k(h)}}.
+\end{equation}
+
+En la alta atmósfera, $\rho$ es pequeña y también lo es $k$. En consecuencia, la velocidad terminal local es grande y el objeto puede acelerarse durante más tiempo.
+
+Al descender, $\rho$ aumenta, $k$ aumenta y la velocidad terminal local disminuye. Este comportamiento explica por qué la velocidad no puede interpretarse con una única velocidad terminal para todo el trayecto.
+
+\section{Diapositiva 1: definición, procedimiento y conclusión}
+
+La primera diapositiva presenta el problema físico y resume la estrategia numérica. Se muestran la ley exponencial para la densidad, el cálculo de $k(t)$, la aceleración y las dos actualizaciones de Euler.
+
+La definición del problema responde a la pregunta: ¿cómo varían posición, velocidad y aceleración cuando el aire no tiene la misma densidad en todo el recorrido?
+
+El procedimiento consiste en repetir una cadena de cálculo. Se determina la altura actual, se obtiene la densidad, se calcula el arrastre, se actualiza la aceleración y se avanza al siguiente instante.
+
+La conclusión es que la atmósfera modifica progresivamente la dinámica. Cuando el objeto desciende, el aire se vuelve más denso y el arrastre limita con mayor intensidad el aumento de velocidad.
+
+\section{Diapositiva 2: salto desde aproximadamente 40 km}
+
+El primer caso numérico utiliza una altura inicial de $39\ \mathrm{km}$, una masa de $90\ \mathrm{kg}$, un área frontal de $0.70\ \mathrm{m^2}$ y $C_d=0.90$. Estos valores sirven como referencia para un cuerpo humano en caída vertical.
+
+La gráfica de posición $y(t)$ está expresada en kilómetros. Su pendiente representa la velocidad. Si la pendiente aumenta, el cuerpo está acelerando; si se hace casi constante, la velocidad se aproxima a un régimen limitado por el arrastre.
+
+La gráfica de velocidad $v(t)$ muestra el crecimiento inicial de la rapidez. En la parte alta, la densidad pequeña produce poca resistencia. Más adelante, la densidad aumenta y la curva se aplana.
+
+La gráfica de aceleración $a(t)$ comienza cerca de $g=9.81\ \mathrm{m/s^2}$ cuando el arrastre es pequeño. Después disminuye porque el término $k(t)v^2$ aumenta y compensa progresivamente a la gravedad.
+
+Los controles de altura, masa y área modifican la física. Una masa mayor reduce $k$ y favorece velocidades mayores. Un área frontal mayor aumenta el arrastre. Una altura inicial mayor prolonga el tramo de baja densidad.
+
+Este modelo representa la idea del salto de Red Bull Stratos, pero no reproduce exactamente el récord de velocidad. El récord real depende de la postura del cuerpo, del número de Mach, del coeficiente de arrastre variable y de una atmósfera más realista.
+
+\section{Diapositiva 3: cápsula de reentrada}
+
+El segundo caso comienza aproximadamente a $120\ \mathrm{km}$ y utiliza una cápsula con masa de $9200\ \mathrm{kg}$, área frontal de $12\ \mathrm{m^2}$ y $C_d=1.10$. Se trata de una caída o reentrada vertical simplificada, no de un cohete que asciende.
+
+La gráfica de velocidad muestra que la cápsula puede alcanzar valores altos cuando atraviesa una región de densidad muy baja. En esa región, el arrastre inicial es pequeño comparado con el peso.
+
+La gráfica de densidad usa escala logarítmica. Esta elección permite visualizar en la misma figura valores que pueden diferir varios órdenes de magnitud entre la alta atmósfera y la superficie.
+
+La gráfica de $k(t)$ también usa escala logarítmica. Como $k$ es proporcional a $\rho$ para una geometría fija, ambas curvas tienen una tendencia semejante.
+
+La cápsula representa una situación más extrema que el saltador. Por su gran altura inicial, comienza con una densidad muy pequeña. Por su masa y área, la intensidad relativa del arrastre cambia de manera distinta a la del cuerpo humano.
+
+Los valores de velocidad de este modelo no deben interpretarse como una predicción de ingeniería. Una reentrada real requiere termodinámica, aerodinámica compresible, número de Mach, calentamiento, orientación, sustentación y una atmósfera estándar.
+
+\section{Interpretación de las gráficas interactivas}
+
+Las gráficas fueron construidas con Plotly para permitir consulta de valores mediante el cursor. El usuario puede hacer 
+\textit{hover}, ampliar una región, desplazar la vista y restablecer los ejes.
+
+La interacción no cambia la física. Los controles modifican los parámetros y ejecutan de nuevo la simulación de Euler; el zoom y el desplazamiento solo cambian la forma de observar los datos.
+
+En el caso del saltador, los indicadores muestran la densidad y $k$ finales, además de la velocidad máxima. En el caso de la cápsula, muestran las densidades inicial y final y el valor final de $k$.
+
+La información combinada permite comprobar la teoría. Cuando se observa un aumento de $\rho$, también debe observarse un aumento de $k$ si $m$, $A$ y $C_d$ permanecen fijos.
+
+\section{Resultados y conclusiones}
+
+La primera conclusión es que la densidad del aire tiene una influencia directa sobre el arrastre. La misma velocidad puede producir fuerzas muy diferentes en la alta atmósfera y cerca del nivel del mar.
+
+La segunda conclusión es que $k$ debe recalcularse en cada instante cuando la densidad depende de la posición. Mantener $k$ constante eliminaría precisamente el efecto atmosférico que se quiere estudiar.
+
+La tercera conclusión es que la velocidad terminal es local. Depende de la altura porque depende de $k(h)$, y por tanto no es una constante durante todo el descenso.
+
+La cuarta conclusión es que el método de Euler es suficiente para visualizar la tendencia física y comparar escenarios. Su precisión depende del tamaño del paso y de la regularidad de la solución.
+
+La presentación logra relacionar una ecuación diferencial con cantidades observables. Las gráficas permiten pasar de la fórmula abstracta a una interpretación temporal de posición, velocidad, aceleración, densidad y resistencia.
+
+\section{Alcance y limitaciones}
+
+El modelo supone movimiento vertical, gravedad constante, temperatura atmosférica constante y una geometría fija para cada objeto. Estas suposiciones son útiles para una primera aproximación, pero no describen todos los fenómenos de una caída real.
+
+No se incluyen variación de $C_d$ con el número de Mach, compresibilidad, calentamiento aerodinámico, rotación terrestre, viento, sustentación, cambios de orientación ni despliegue de paracaídas.
+
+Por ello, los resultados deben interpretarse como una demostración de modelado numérico y no como una predicción operativa. El valor científico de la presentación está en mostrar cómo se construye, discretiza y analiza un modelo físico.
+
+\section{Referencias conceptuales}
+
+\begin{thebibliography}{9}
+\bibitem{burden}
+R. L. Burden, J. D. Faires y A. M. Burden, \textit{Numerical Analysis}, Cengage Learning. Referencia para métodos de Euler y ecuaciones diferenciales ordinarias.
+
+\bibitem{anderson}
+J. D. Anderson, \textit{Fundamentals of Aerodynamics}, McGraw-Hill. Referencia para fuerza de arrastre, coeficiente aerodinámico y número de Reynolds.
+
+\bibitem{ussa}
+U.S. Standard Atmosphere, \textit{1976}. Referencia general para la variación real de temperatura, presión y densidad con la altura.
+\end{thebibliography}
+
+\end{document}
